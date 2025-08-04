@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardhat and Mobile Detection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .upload-box {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        #preview, #result {
+            max-width: 100%;
+            margin-top: 20px;
+            display: none;
+        }
+        #resultContainer {
+            
+            display: none;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .info {
+            background-color: #d9edf7;
+            color: #31708f;
+        }
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+        }
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+        }
+        .image-container {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .image-box {
+            width: 48%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Person, Helmet and Mobile Detection</h1>
+        
+        <div class="upload-box">
+            <h3>Upload an Image</h3>
+            <input type="file" id="fileInput" accept="image/*">
+            <button id="uploadBtn">Upload and Detect</button>
+        </div>
+        
+        <div id="message" class="message" style="display: none;"></div>
+        
+        <div class="image-container">
+            <div class="image-box">
+                <h3>Original Image</h3>
+                <img id="preview" alt="Preview">
+            </div>
+            
+            <div class="image-box" id="resultContainer">
+                <h3>Detection Result</h3>
+                <img id="result" alt="Result">
+                <p id="resultMessage"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('uploadBtn').addEventListener('click', function() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showMessage('Please select a file first', 'error');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // Show preview
+            const preview = document.getElementById('preview');
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+            
+            // Show loading state
+            showMessage('Processing image...', 'info');
+            document.getElementById('resultContainer').style.display = 'none';
+            
+            fetch('/detect', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    showMessage(data.error, 'error');
+                } else {
+                    showMessage(data.message, 'success');
+                    
+                    // Show result
+                    const result = document.getElementById('result');
+                    const resultMessage = document.getElementById('resultMessage');
+                    
+                    result.src = 'data:image/jpeg;base64,' + data.result_image;
+                    result.style.display = 'block';
+                    resultMessage.textContent = data.message;
+                    
+                    document.getElementById('resultContainer').style.display = 'block';
+                }
+            })
+            .catch(error => {
+                showMessage('An error occurred: ' + error.message, 'error');
+            });
+        });
+        
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
