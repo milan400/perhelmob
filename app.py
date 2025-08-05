@@ -201,6 +201,7 @@ def detect():
         # Read image directly from file stream
         file_bytes = np.frombuffer(file.read(), np.uint8)
         image = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
+        image = cv2.resize(image, (640, 640))
         
         if image is None:
             return jsonify({'error': 'Could not decode image'}), 400
